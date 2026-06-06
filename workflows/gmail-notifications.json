@@ -1,0 +1,62 @@
+{
+  "name": "Gmail Notifications to Assistant Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "readStatus": "unread"
+        }
+      },
+      "id": "gmail-trigger",
+      "name": "Unread Gmail",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [260, 260],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GMAIL_OAUTH",
+          "name": "Gmail OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ASSISTANT_API_BASE || 'http://localhost:4000'}}/api/test-ai",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{$env.ASSISTANT_BASIC_AUTH}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"message\":\"Summarize this unread email in one short line: {{$json.subject}} {{$json.snippet}}\"}"
+      },
+      "id": "summarize-email",
+      "name": "Summarize Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [540, 260]
+    }
+  ],
+  "connections": {
+    "Unread Gmail": {
+      "main": [[{ "node": "Summarize Email", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

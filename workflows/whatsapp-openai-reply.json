@@ -1,0 +1,88 @@
+{
+  "name": "WhatsApp to OpenAI to Reply",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "whatsapp-incoming",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "id": "webhook-incoming-message",
+      "name": "Incoming WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/responses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"model\":\"gpt-4o-mini\",\"instructions\":\"Write one short natural personal WhatsApp reply. Do not spam. Be friendly.\",\"input\":\"{{$json.body.message}}\",\"max_output_tokens\":120}"
+      },
+      "id": "openai-response",
+      "name": "Generate Short AI Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 260],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OPENAI_HEADER_AUTH",
+          "name": "OpenAI API Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ASSISTANT_API_BASE || 'http://localhost:4000'}}/api/send",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{$env.ASSISTANT_BASIC_AUTH}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"chatId\":\"{{$node['Incoming WhatsApp Webhook'].json.body.chatId}}\",\"text\":\"{{$node['Generate Short AI Reply'].json.output_text || $node['Generate Short AI Reply'].json.output?.[0]?.content?.[0]?.text || 'Okay, got it.'}}\"}"
+      },
+      "id": "send-reply",
+      "name": "Send Through Assistant API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 260]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\":true,\"reply\":\"{{$node['Generate Short AI Reply'].json.output_text || $node['Generate Short AI Reply'].json.output?.[0]?.content?.[0]?.text || 'Okay, got it.'}}\"}"
+      },
+      "id": "response",
+      "name": "Webhook Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1040, 260]
+    }
+  ],
+  "connections": {
+    "Incoming WhatsApp Webhook": {
+      "main": [[{ "node": "Generate Short AI Reply", "type": "main", "index": 0 }]]
+    },
+    "Generate Short AI Reply": {
+      "main": [[{ "node": "Send Through Assistant API", "type": "main", "index": 0 }]]
+    },
+    "Send Through Assistant API": {
+      "main": [[{ "node": "Webhook Response", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

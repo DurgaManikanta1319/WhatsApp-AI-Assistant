@@ -1,0 +1,62 @@
+{
+  "name": "AI Moderation Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "moderate-message",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "id": "moderation-webhook",
+      "name": "Moderation Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/responses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"model\":\"gpt-4o-mini\",\"instructions\":\"Classify the message as safe, needs_attention, or block. Return compact JSON only.\",\"input\":\"{{$json.body.message}}\",\"max_output_tokens\":80}"
+      },
+      "id": "classify-message",
+      "name": "Classify Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 260],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OPENAI_HEADER_AUTH",
+          "name": "OpenAI API Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"moderation\":\"{{$json.output_text || $json.output?.[0]?.content?.[0]?.text || '{\\\"label\\\":\\\"needs_attention\\\"}'}}\"}"
+      },
+      "id": "moderation-response",
+      "name": "Return Moderation",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [780, 260]
+    }
+  ],
+  "connections": {
+    "Moderation Webhook": {
+      "main": [[{ "node": "Classify Message", "type": "main", "index": 0 }]]
+    },
+    "Classify Message": {
+      "main": [[{ "node": "Return Moderation", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

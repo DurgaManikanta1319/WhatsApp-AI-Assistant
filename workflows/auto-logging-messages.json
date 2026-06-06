@@ -1,0 +1,47 @@
+{
+  "name": "Auto Logging Messages",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "log-whatsapp-message",
+        "httpMethod": "POST",
+        "responseMode": "lastNode"
+      },
+      "id": "log-webhook",
+      "name": "Message Log Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 260]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": "YOUR_GOOGLE_SHEET_ID",
+        "sheetName": "WhatsApp Logs",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{$now}}",
+            "chatId": "={{$json.body.chatId}}",
+            "contact": "={{$json.body.contactName}}",
+            "message": "={{$json.body.message}}"
+          }
+        }
+      },
+      "id": "append-sheet",
+      "name": "Append to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [540, 260]
+    }
+  ],
+  "connections": {
+    "Message Log Webhook": {
+      "main": [[{ "node": "Append to Sheet", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

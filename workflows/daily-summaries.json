@@ -1,0 +1,76 @@
+{
+  "name": "Daily WhatsApp Message Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 21
+            }
+          ]
+        }
+      },
+      "id": "daily-trigger",
+      "name": "Daily 9 PM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [260, 260]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.ASSISTANT_API_BASE || 'http://localhost:4000'}}/api/messages?limit=100",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{$env.ASSISTANT_BASIC_AUTH}}"
+            }
+          ]
+        }
+      },
+      "id": "fetch-messages",
+      "name": "Fetch Recent Messages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ASSISTANT_API_BASE || 'http://localhost:4000'}}/api/test-ai",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{$env.ASSISTANT_BASIC_AUTH}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"message\":\"Create a concise daily summary of these logs: \" + JSON.stringify($json.messages).slice(0, 4000)}"
+      },
+      "id": "daily-summary",
+      "name": "Generate Daily Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 260]
+    }
+  ],
+  "connections": {
+    "Daily 9 PM": {
+      "main": [[{ "node": "Fetch Recent Messages", "type": "main", "index": 0 }]]
+    },
+    "Fetch Recent Messages": {
+      "main": [[{ "node": "Generate Daily Summary", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
